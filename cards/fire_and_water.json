@@ -1,0 +1,19 @@
+{
+	"id": "fire_and_water",
+	"name": "Огонь и вода",
+	"type": "team_effect",
+	"description": "Вы — огненный камень, союзник — водный. При столкновении стихий у союзника −2 к цепи.",
+	"icon": "res://icons/fire_water.png",
+	"effects": {
+		"self": {
+			"attack_boost": 3,
+			"element": "fire"
+		},
+		"ally": {
+			"health_penalty": -2,
+			"element": "water"
+		}
+	},
+	"rarity": "rare",
+	"cost": 2
+}

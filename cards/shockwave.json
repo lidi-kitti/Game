@@ -1,0 +1,18 @@
+{
+	"id": "shockwave",
+	"name": "Взрывная волна",
+	"type": "attack",
+	"description": "4 урона всем цепям противников, но 1 урон своей цепи.",
+	"icon": "res://icons/shockwave.png",
+	"effects": {
+		"self": {
+			"emotion": "angry"
+		},
+		"aoe": {
+			"enemy_chain_damage": 4,
+			"self_chain_damage": 1
+		}
+	},
+	"rarity": "rare",
+	"cost": 3
+}

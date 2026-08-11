@@ -1,0 +1,17 @@
+{
+	"id": "fire_strike",
+	"name": "Огненный удар",
+	"type": "attack",
+	"description": "+3 к атаке камня, но −1 к прочности своей цепи. Дилемма: сила ценой брони.",
+	"icon": "res://icons/fire_strike.png",
+	"effects": {
+		"self": {
+			"attack_boost": 3,
+			"element": "fire",
+			"emotion": "angry",
+			"chain_penalty": -1
+		}
+	},
+	"rarity": "common",
+	"cost": 2
+}

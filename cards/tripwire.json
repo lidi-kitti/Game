@@ -1,0 +1,19 @@
+{
+	"id": "tripwire",
+	"name": "Растяжка",
+	"type": "trap",
+	"description": "Ловушка: при атаке по вашей цепи враг получает −1 к атаке до конца раунда (регистрируется в контексте).",
+	"icon": "res://icons/tripwire.png",
+	"effects": {
+		"trap": {
+			"on_attacked": {
+				"attacker_attack_penalty": 1
+			}
+		},
+		"self": {
+			"defense_boost": 1
+		}
+	},
+	"rarity": "uncommon",
+	"cost": 1
+}

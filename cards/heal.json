@@ -1,0 +1,15 @@
+{
+	"id": "heal",
+	"name": "Исцеление",
+	"type": "defense",
+	"description": "Восстанавливает 3 прочности своей цепи.",
+	"icon": "res://icons/heal.png",
+	"effects": {
+		"self": {
+			"heal": 3,
+			"emotion": "happy"
+		}
+	},
+	"rarity": "common",
+	"cost": 1
+}

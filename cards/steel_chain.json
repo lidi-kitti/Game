@@ -1,0 +1,14 @@
+{
+	"id": "steel_chain",
+	"name": "Стальная цепь",
+	"type": "defense",
+	"description": "+5 к максимальной прочности цепи. Надёжный танк, без урона.",
+	"icon": "res://icons/steel_chain.png",
+	"effects": {
+		"self": {
+			"durability_boost": 5
+		}
+	},
+	"rarity": "common",
+	"cost": 2
+}

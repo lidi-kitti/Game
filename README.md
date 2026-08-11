@@ -1,97 +1,76 @@
-# Astro Cleaners — кооперативная уборка планет
+# Лоб в лоб (Chain Breaker)
 
-Локальный кооп **или** онлайн через **Steam** (лобби + P2P, без проброса портов).
+Карточная дуэль **2v2**: у каждого игрока есть **камень** (атака) и **цепь** (защита). Цель — разрушить цепи противников, сохранив свои.
 
 ## Быстрый старт
 
-1. Установите [Godot 4.2+](https://godotengine.org/download).
-2. Для **Steam-онлайна** установите **GodotSteam** (см. ниже). Без него работает только локальный кооп.
-3. Запустите Steam-клиент и войдите в аккаунт.
-4. Откройте проект в Godot → **F5**.
+1. Откройте проект в **Godot 4.2+** (проект помечен как 4.7).
+2. F5 → главное меню.
+3. **Локальный бой (тест 2v2)** — hotseat: по очереди выбираете карты за Алекса → Бориса → Вику → Глеба.
+4. **Редактор карт** — создать JSON в `user://mods/`.
+5. **Сетевое лобби** — ENet host/join + заготовки Steam P2P.
 
-## Управление
+Подробности по контенту: [docs/ADDING_CARDS.md](docs/ADDING_CARDS.md).
 
-| Режим | Игрок | Движение | Действие |
-|-------|-------|----------|----------|
-| Локальный | P1 | WASD | E |
-| Локальный | P2 | Стрелки | Shift |
-| Steam | Каждый на своём ПК | WASD | E |
-
-Мусор → портал. Вместе у портала + почти одновременный E = **x2**. Esc — в меню.
-
-## Steam Online
-
-### 1. Установить GodotSteam
-
-Нужен плагин с **SteamMultiplayerPeer** (GodotSteam 4.17+ либо GodotSteam + MultiplayerPeer):
-
-1. Скачайте GDExtension: [GodotSteam releases](https://codeberg.org/godotsteam/godotsteam/releases) / [документация](https://godotsteam.com/)
-2. Распакуйте в `addons/godotsteam/` (рядом должны быть `libsteam_api` / `steam_api64.dll`)
-3. Перезапустите Godot — класс `Steam` и `SteamMultiplayerPeer` появятся в ClassDB
-4. В корне проекта уже есть `steam_appid.txt` с **480** (Spacewar — тестовый App ID Valve)
-
-> Для релиза замените `480` на свой Steam App ID в `steam_appid.txt` и в `scripts/autoload/steam_service.gd` → `APP_ID`.
-
-### 2. Как играть вдвоём
-
-1. **Хост:** меню → «Создать лобби» → «Пригласить друга» (Steam Overlay) или скинуть Lobby ID  
-2. **Гость:** ввести Lobby ID → «Войти» (или принять инвайт в Overlay)  
-3. Хост жмёт **«Начать игру»**
-
-NAT / firewall обходит **Steam Relay** — порты пробрасывать не нужно.
-
-### 3. Требования
-
-- Steam запущен  
-- Оба игрока в друзьях (для инвайта) или знают Lobby ID  
-- GodotSteam совместим с вашей версией Godot  
-
-## Архитектура сети
-
-```mermaid
-graph LR
-    Steam[Steam Lobbies] --> Host
-    Steam --> Client
-    Host[Host P1 + авторитет] -->|SteamMultiplayerPeer RPC| Client[Client P2]
-    Host --> Timer[Таймер / спавн мусора]
-    Host --> Score[Сдача и очки]
-```
-
-| Компонент | Файл |
-|-----------|------|
-| Steam init / лобби | `scripts/autoload/steam_service.gd` |
-| Сессия / peer | `scripts/autoload/network.gd` |
-| Меню | `scenes/menu.tscn` |
-| Игра | `scenes/main.tscn` |
-
-Без GodotSteam кнопки Steam неактивны, локальный режим работает как раньше.
-
-## Структура
+## Архитектура
 
 ```
 game/
-├── project.godot
-├── steam_appid.txt          # 480 для тестов
-├── scenes/
+├── core/
+│   ├── game_manager.gd       # Состояния, раунды, фазы боя
+│   ├── card_system.gd        # Загрузка/применение карт (autoload CardSystemService)
+│   ├── network_manager.gd    # ENet + заготовки Steam
+│   ├── data_loader.gd        # JSON I/O
+│   └── battle_context.gd     # Контекст применения эффектов
+├── entities/
+│   ├── stone.gd              # Камень
+│   ├── chain.gd              # Цепь
+│   ├── card.gd               # UI карты (CardView)
+│   ├── card_data.gd          # Модель из JSON
+│   └── player_entity.gd      # Игрок: рука/колода/статусы
+├── ui/
 │   ├── menu.tscn
-│   ├── main.tscn
-│   ├── player.tscn
-│   ├── trash.tscn
-│   └── portal.tscn
-└── scripts/
-    ├── autoload/
-    │   ├── steam_service.gd
-    │   └── network.gd
-    ├── menu.gd
-    ├── main.gd
-    ├── player.gd
-    ├── trash.gd
-    └── portal.gd
+│   ├── battle_scene.tscn
+│   ├── card_editor.tscn
+│   └── lobby.tscn
+├── cards/                    # Built-in JSON карты
+├── mods/                     # Репозиторные моды
+└── docs/ADDING_CARDS.md
 ```
 
-## Правила матча
+Движок и контент разделены: новая карта = новый JSON, без пересборки логики.
 
-- 120 секунд, спавн мусора каждые 30 с  
-- `📦` = 1 очко, `💀` = 2  
-- Кооп x2 у портала  
-- Ничья → «Дружба победила!»  
+## Поток боя
+
+1. Раздача по 3 карты  
+2. Выбор (15 сек / hotseat)  
+3. Применение: `team_effect` → `trap` → `attack`/`defense`  
+4. Атаки камней по цепям напротив (0↔2, 1↔3)  
+5. Разрушение цепи → конец матча, победители забирают карты  
+
+## Стартовые карты
+
+| ID | Название |
+|----|----------|
+| `fire_strike` | Огненный удар |
+| `steel_chain` | Стальная цепь |
+| `fire_and_water` | Огонь и вода |
+| `stone_skin` | Каменная кожа |
+| `poison_bite` | Отравленный укус |
+| `ally_shield` | Щит союзника |
+| `shockwave` | Взрывная волна |
+| `heal` | Исцеление |
+| `tripwire` | Растяжка (ловушка) |
+
+## Сеть
+
+- **Локально** — без peer, 4 слота.  
+- **ENet** — `NetworkManager.host_enet` / `join_enet`.  
+- **Steam** — заготовки в `network_manager.gd` + опциональный `SteamService` (GodotSteam).  
+  Синхронизируются действия (выбор карт); расчёт боя пока доверительный / локальный.
+
+## Steam (опционально)
+
+См. `addons/README_GODOTSTEAM.txt`. Без плагина локальный режим и ENet работают.
+
+Тестовый App ID: `480` (`steam_appid.txt`).

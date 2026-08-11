@@ -1,0 +1,14 @@
+{
+	"id": "ally_shield",
+	"name": "Щит союзника",
+	"type": "team_effect",
+	"description": "Передаёт 2 прочности со своей цепи на цепь союзника.",
+	"icon": "res://icons/ally_shield.png",
+	"effects": {
+		"transfer_defense": {
+			"amount": 2
+		}
+	},
+	"rarity": "uncommon",
+	"cost": 1
+}

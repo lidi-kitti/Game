@@ -11,7 +11,7 @@ signal lobby_member_update()
 signal lobby_list_updated(lobbies: Array)
 
 const APP_ID := 480 ## Spacewar — для тестов. Замените на свой App ID перед релизом.
-const LOBBY_MAX := 2
+const LOBBY_MAX := 4
 
 var is_available: bool = false
 var is_initialized: bool = false
@@ -135,7 +135,7 @@ func request_lobby_list() -> void:
 	if not is_available:
 		return
 	_steam.call("addRequestLobbyListDistanceFilter", 3) ## worldwide
-	_steam.call("addRequestLobbyListStringFilter", "game", "astro_cleaners", 0) ## equal
+	_steam.call("addRequestLobbyListStringFilter", "game", "chain_breaker", 0) ## equal
 	_steam.call("requestLobbyList")
 
 
@@ -171,8 +171,8 @@ func _on_lobby_created(result: int, new_lobby_id: int) -> void:
 			return
 	lobby_id = new_lobby_id
 	is_lobby_owner = true
-	_steam.call("setLobbyData", lobby_id, "game", "astro_cleaners")
-	_steam.call("setLobbyData", lobby_id, "name", "%s's Astro Cleaners" % steam_name)
+	_steam.call("setLobbyData", lobby_id, "game", "chain_breaker")
+	_steam.call("setLobbyData", lobby_id, "name", "%s's Chain Breaker" % steam_name)
 	lobby_ready.emit(lobby_id)
 	print("[Steam] Лобби создано: ", lobby_id)
 

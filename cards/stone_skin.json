@@ -1,0 +1,16 @@
+{
+	"id": "stone_skin",
+	"name": "Каменная кожа",
+	"type": "defense",
+	"description": "+2 к защите цепи, но скорость атаки камня снижена. Медленный, но крепкий.",
+	"icon": "res://icons/stone_skin.png",
+	"effects": {
+		"self": {
+			"defense_boost": 2,
+			"element": "stone",
+			"speed_penalty": -0.4
+		}
+	},
+	"rarity": "common",
+	"cost": 1
+}

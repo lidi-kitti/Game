@@ -1,0 +1,19 @@
+{
+	"id": "poison_bite",
+	"name": "Отравленный укус",
+	"type": "attack",
+	"description": "2 урона цепи противника напротив и отравление (−1 прочности каждый раунд).",
+	"icon": "res://icons/poison_bite.png",
+	"effects": {
+		"self": {
+			"element": "poison",
+			"emotion": "poison"
+		},
+		"enemies": {
+			"damage": 2,
+			"poison": 3
+		}
+	},
+	"rarity": "uncommon",
+	"cost": 2
+}
