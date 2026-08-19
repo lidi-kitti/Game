@@ -1,0 +1,16 @@
+{
+	"id": "trap_mine",
+	"name": "Ловушка: Мина",
+	"type": "trap",
+	"collection": "special",
+	"description": "Разместите ловушку: 5 урона цепи при наступлении.",
+	"icon": "res://trap_icons/trap_damage.png",
+	"effects": {
+		"trap": {
+			"effect_type": "chain_damage",
+			"value": 5
+		}
+	},
+	"rarity": "uncommon",
+	"cost": 2
+}

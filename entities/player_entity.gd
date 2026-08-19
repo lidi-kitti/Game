@@ -23,6 +23,15 @@ var statuses: Dictionary = {} ## status -> stacks
 var is_alive: bool = true
 var selected_card_id: String = ""
 
+## Предложения карт на раунд (5 штук, смешанные коллекции)
+var round_hand: Array[String] = []
+var round_selected_id: String = ""
+## Legacy
+var round_offers: Dictionary = {}
+var round_selections: Dictionary = {}
+var pending_trap_card_id: String = ""
+var position_tier_choice: String = "mid"
+
 
 func setup(p_index: int, p_team: int, p_name: String, p_stone: Stone, p_chain: Chain) -> void:
 	player_index = p_index
@@ -39,6 +48,12 @@ func reset_for_match(full_deck: Array[String]) -> void:
 	discard.clear()
 	statuses.clear()
 	selected_card_id = ""
+	round_hand.clear()
+	round_selected_id = ""
+	round_offers.clear()
+	round_selections.clear()
+	pending_trap_card_id = ""
+	position_tier_choice = "mid"
 	is_alive = true
 	deck = full_deck.duplicate()
 	deck.shuffle()
@@ -47,6 +62,76 @@ func reset_for_match(full_deck: Array[String]) -> void:
 	if chain:
 		chain.reset_stats()
 	hand_changed.emit()
+
+
+func set_round_hand(cards: Array[String]) -> void:
+	round_hand = cards.duplicate()
+	round_selected_id = ""
+	round_offers = {"hand": round_hand.duplicate()}
+	round_selections.clear()
+	hand_changed.emit()
+
+
+func set_round_offers(offers: Dictionary) -> void:
+	if offers.has("hand"):
+		set_round_hand(offers["hand"])
+	else:
+		round_offers = offers.duplicate(true)
+		round_selections.clear()
+		hand_changed.emit()
+
+
+func select_hand_card(card_id: String) -> bool:
+	if not round_hand.has(card_id):
+		return false
+	round_selected_id = card_id
+	selected_card_id = card_id
+	hand_changed.emit()
+	return true
+
+
+func has_hand_selection() -> bool:
+	return not round_selected_id.is_empty()
+
+
+func select_collection_card(collection: String, card_id: String) -> bool:
+	if collection == "hand":
+		return select_hand_card(card_id)
+	if not round_offers.has(collection):
+		return false
+	var pool: Array = round_offers[collection]
+	if not pool.has(card_id):
+		return false
+	round_selections[collection] = card_id
+	selected_card_id = card_id
+	hand_changed.emit()
+	return true
+
+
+func has_all_collection_selections() -> bool:
+	return has_hand_selection()
+
+
+func get_selected_cards() -> Array[String]:
+	if not round_selected_id.is_empty():
+		return [round_selected_id]
+	var ids: Array[String] = []
+	for col: Variant in round_selections.keys():
+		ids.append(str(round_selections[col]))
+	return ids
+
+
+func commit_round_selections() -> Array[String]:
+	var ids := get_selected_cards()
+	for cid: String in ids:
+		discard.append(cid)
+	round_hand.clear()
+	round_selected_id = ""
+	round_selections.clear()
+	round_offers.clear()
+	selected_card_id = ""
+	hand_changed.emit()
+	return ids
 
 
 func draw_cards(count: int) -> void:
@@ -106,6 +191,11 @@ func add_status(status: String, stacks: int) -> void:
 
 
 func tick_statuses() -> void:
+	if statuses.has("stun") and int(statuses["stun"]) > 0:
+		statuses["stun"] = int(statuses["stun"]) - 1
+		status_changed.emit("stun", int(statuses["stun"]))
+		if int(statuses["stun"]) <= 0:
+			statuses.erase("stun")
 	if statuses.has("poison") and int(statuses["poison"]) > 0 and chain:
 		chain.take_damage(1)
 		statuses["poison"] = int(statuses["poison"]) - 1

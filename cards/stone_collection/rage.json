@@ -1,0 +1,17 @@
+{
+	"id": "rage",
+	"name": "Ярость",
+	"type": "attack",
+	"collection": "stone",
+	"description": "+4 к атаке камня, −2 к защите цепи.",
+	"icon": "res://icons/rage.png",
+	"effects": {
+		"self": {
+			"attack_boost": 4,
+			"emotion": "angry",
+			"chain_penalty": -2
+		}
+	},
+	"rarity": "uncommon",
+	"cost": 2
+}

@@ -1,0 +1,20 @@
+{
+	"id": "rockfall",
+	"name": "Камнепад",
+	"type": "attack",
+	"collection": "stone",
+	"description": "4 урона всем цепям врагов, −1 к своей защите.",
+	"icon": "res://icons/rockfall.png",
+	"effects": {
+		"self": {
+			"element": "stone",
+			"chain_penalty": -1
+		},
+		"aoe": {
+			"enemy_chain_damage": 4,
+			"self_chain_damage": 0
+		}
+	},
+	"rarity": "rare",
+	"cost": 3
+}

@@ -1,0 +1,16 @@
+{
+	"id": "cleanse",
+	"name": "Очищение",
+	"type": "cleanse",
+	"collection": "special",
+	"description": "Удаляет ловушки врагов в радиусе 2 клеток и снимает статусы.",
+	"icon": "res://icons/cleanse.png",
+	"effects": {
+		"cleanse": {
+			"radius": 2,
+			"clear_statuses": true
+		}
+	},
+	"rarity": "rare",
+	"cost": 2
+}

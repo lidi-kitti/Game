@@ -84,6 +84,18 @@ func add_defense(amount: int) -> void:
 	_refresh_ui()
 
 
+func apply_preview_boost(durability: int = 0, defense_amount: int = 0) -> void:
+	if _bar_fg:
+		_bar_fg.modulate = Color(0.7, 1.0, 0.75)
+	if _label:
+		_label.text = "%d/%d DEF%d (превью +%d)" % [durability + self.durability, max_durability + durability, defense + defense_amount, durability + defense_amount]
+
+
+func clear_preview_modifiers() -> void:
+	modulate = Color.WHITE
+	_refresh_ui()
+
+
 func _play_destroy() -> void:
 	_is_destroyed = true
 	# Разлетающиеся звенья

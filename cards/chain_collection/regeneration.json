@@ -1,0 +1,16 @@
+{
+	"id": "regeneration",
+	"name": "Регенерация",
+	"type": "defense",
+	"collection": "chain",
+	"description": "Восстанавливает 3 прочности цепи.",
+	"icon": "res://icons/regeneration.png",
+	"effects": {
+		"self": {
+			"heal": 3,
+			"emotion": "happy"
+		}
+	},
+	"rarity": "uncommon",
+	"cost": 2
+}

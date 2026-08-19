@@ -1,0 +1,16 @@
+{
+	"id": "dodge_stance",
+	"name": "Уклонение",
+	"type": "attack",
+	"collection": "stone",
+	"description": "+15% шанс уклонения при движении вбок.",
+	"icon": "res://icons/dodge.png",
+	"effects": {
+		"self": {
+			"dodge_boost": 15,
+			"emotion": "confident"
+		}
+	},
+	"rarity": "uncommon",
+	"cost": 1
+}

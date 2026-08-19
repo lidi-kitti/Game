@@ -1,5 +1,5 @@
 ## menu.gd
-## Главное меню: локальный бой, лобби, редактор карт.
+## Главное меню — контент по центру экрана.
 extends Control
 
 var _status: Label
@@ -15,63 +15,43 @@ func _ready() -> void:
 
 func _build() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
+	UIKit.full_bg(self)
 
-	var bg := ColorRect.new()
-	bg.color = Color(0.06, 0.08, 0.12)
-	bg.set_anchors_preset(PRESET_FULL_RECT)
-	add_child(bg)
-
-	# Лёгкий градиентный акцент
+	# Верхний акцент на всю ширину
 	var accent := ColorRect.new()
-	accent.color = Color(0.15, 0.28, 0.38, 0.5)
-	accent.position = Vector2(0, 0)
-	accent.size = Vector2(1000, 220)
+	accent.color = Color(UIKit.ACCENT, 0.35)
+	accent.set_anchors_preset(PRESET_TOP_WIDE)
+	accent.offset_bottom = 200
+	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(accent)
 
-	var title := Label.new()
-	title.text = "ЛОБ В ЛОБ"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.set_anchors_preset(PRESET_TOP_WIDE)
-	title.offset_top = 48
-	title.offset_bottom = 110
-	title.add_theme_font_size_override("font_size", 48)
-	add_child(title)
+	var col := UIKit.centered_column(self, 420, 16)
 
-	var sub := Label.new()
-	sub.text = "Chain Breaker — карточная дуэль 2v2\nРазрушь цепь врага. Сохрани свою."
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(150, 120)
-	sub.size = Vector2(700, 60)
-	sub.add_theme_font_size_override("font_size", 16)
-	add_child(sub)
+	col.add_child(UIKit.title_label("ЛОБ В ЛОБ", 52))
+	col.add_child(UIKit.subtitle_label("Chain Breaker — карточная дуэль 2v2\nРазрушь цепь врага. Сохрани свою."))
 
-	var vbox := VBoxContainer.new()
-	vbox.position = Vector2(350, 220)
-	vbox.custom_minimum_size = Vector2(300, 280)
-	vbox.add_theme_constant_override("separation", 12)
-	add_child(vbox)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 12)
+	col.add_child(spacer)
 
-	_add_btn(vbox, "Локальный бой (тест 2v2)", func() -> void:
+	_add_btn(col, "Локальный бой (2v2)", func() -> void:
 		NetworkManager.host_local_preview()
 		GameManager.start_local_battle()
 	)
-	_add_btn(vbox, "Сетевое лобби", func() -> void: GameManager.go_lobby())
-	_add_btn(vbox, "Редактор карт", func() -> void: GameManager.go_card_editor())
-	_add_btn(vbox, "Перезагрузить карты", func() -> void:
+	_add_btn(col, "Сетевое лобби", func() -> void: GameManager.go_lobby())
+	_add_btn(col, "Кастомизация камня", func() -> void: GameManager.go_customization())
+	_add_btn(col, "Редактор карт", func() -> void: GameManager.go_card_editor())
+	_add_btn(col, "Перезагрузить карты", func() -> void:
 		CardSystemService.reload_all_cards()
 		_status.text = "Карт загружено: %d" % CardSystemService.get_all_cards().size()
 	)
 
-	_status = Label.new()
-	_status.position = Vector2(40, 640)
-	_status.size = Vector2(920, 40)
-	_status.text = "Карт в колоде контента: %d" % CardSystemService.get_all_cards().size()
-	add_child(_status)
+	_status = UIKit.body_label("Карт в колоде: %d" % CardSystemService.get_all_cards().size(), 14)
+	_status.add_theme_color_override("font_color", UIKit.MUTED)
+	col.add_child(_status)
 
 
 func _add_btn(parent: Control, text: String, cb: Callable) -> void:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(300, 44)
+	var b := UIKit.primary_button(text)
 	b.pressed.connect(cb)
 	parent.add_child(b)

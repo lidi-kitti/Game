@@ -1,0 +1,16 @@
+{
+	"id": "trap_tar",
+	"name": "Ловушка: Липкая смола",
+	"type": "trap",
+	"collection": "special",
+	"description": "Замедляет камень противника (−30% скорости).",
+	"icon": "res://trap_icons/trap_slow.png",
+	"effects": {
+		"trap": {
+			"effect_type": "slow",
+			"value": 3
+		}
+	},
+	"rarity": "uncommon",
+	"cost": 1
+}

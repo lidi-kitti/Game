@@ -1,0 +1,16 @@
+{
+	"id": "steel_links",
+	"name": "Стальные звенья",
+	"type": "defense",
+	"collection": "chain",
+	"description": "+6 к прочности цепи.",
+	"icon": "res://icons/steel_links.png",
+	"effects": {
+		"self": {
+			"durability_boost": 6,
+			"emotion": "confident"
+		}
+	},
+	"rarity": "uncommon",
+	"cost": 2
+}

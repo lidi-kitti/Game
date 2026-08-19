@@ -1,5 +1,5 @@
 ## lobby.gd
-## Лобби 2v2: локальный превью, ENet host/join, заготовки Steam.
+## Лобби 2v2 — две колонки по центру.
 extends Control
 
 var _slots_box: VBoxContainer
@@ -12,37 +12,45 @@ var _lobby_id_edit: LineEdit
 func _ready() -> void:
 	_build()
 	NetworkManager.lobby_updated.connect(_redraw_slots)
-	NetworkManager.session_message.connect(func(t: String) -> void: _msg.text = t)
+	NetworkManager.session_message.connect(func(t: String) -> void:
+		if _msg:
+			_msg.text = t
+	)
 	_redraw_slots(NetworkManager.lobby_slots)
 
 
 func _build() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.09, 0.13)
-	bg.set_anchors_preset(PRESET_FULL_RECT)
-	add_child(bg)
+	UIKit.full_bg(self)
 
-	var title := Label.new()
-	title.text = "Лобби 2v2"
-	title.position = Vector2(40, 24)
-	title.add_theme_font_size_override("font_size", 28)
-	add_child(title)
+	var col := UIKit.centered_column(self, 980, 18)
+	col.add_child(UIKit.title_label("Лобби 2v2", 36))
+	col.add_child(UIKit.subtitle_label("2 команды × 2 игрока. Локально, ENet или Steam."))
 
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 24)
+	col.add_child(row)
+
+	# Левая панель — слоты
+	var left := UIKit.make_panel(Vector2(460, 0))
+	row.add_child(left)
+	var left_v := VBoxContainer.new()
+	left_v.add_theme_constant_override("separation", 10)
+	left.add_child(left_v)
+	left_v.add_child(UIKit.body_label("Слоты игроков", 16))
 	_slots_box = VBoxContainer.new()
-	_slots_box.position = Vector2(40, 80)
-	_slots_box.custom_minimum_size = Vector2(420, 280)
 	_slots_box.add_theme_constant_override("separation", 8)
-	add_child(_slots_box)
+	left_v.add_child(_slots_box)
 
+	# Правая панель — сеть
+	var right := UIKit.make_panel(Vector2(460, 0))
+	row.add_child(right)
 	var panel := VBoxContainer.new()
-	panel.position = Vector2(520, 80)
-	panel.custom_minimum_size = Vector2(420, 400)
 	panel.add_theme_constant_override("separation", 8)
-	add_child(panel)
+	right.add_child(panel)
 
-	var local_btn := Button.new()
-	local_btn.text = "Локальное превью (4 слота)"
+	var local_btn := UIKit.primary_button("Локальное превью (4 слота)", 400, 40)
 	local_btn.pressed.connect(func() -> void: NetworkManager.host_local_preview())
 	panel.add_child(local_btn)
 
@@ -57,72 +65,72 @@ func _build() -> void:
 	_port_edit.text = str(NetworkManager.DEFAULT_PORT)
 	panel.add_child(_port_edit)
 
-	var host_e := Button.new()
-	host_e.text = "Хост ENet"
-	host_e.pressed.connect(func() -> void:
-		NetworkManager.host_enet(int(_port_edit.text))
-	)
+	var host_e := UIKit.primary_button("Хост ENet", 400, 36)
+	host_e.pressed.connect(func() -> void: NetworkManager.host_enet(int(_port_edit.text)))
 	panel.add_child(host_e)
 
-	var join_e := Button.new()
-	join_e.text = "Войти ENet"
+	var join_e := UIKit.primary_button("Войти ENet", 400, 36)
 	join_e.pressed.connect(func() -> void:
 		NetworkManager.join_enet(_ip_edit.text, int(_port_edit.text))
 	)
 	panel.add_child(join_e)
 
-	panel.add_child(_sep("Steam P2P (заготовка)"))
+	panel.add_child(_sep("Steam P2P"))
 	_lobby_id_edit = LineEdit.new()
 	_lobby_id_edit.placeholder_text = "Steam Lobby ID"
 	panel.add_child(_lobby_id_edit)
 
-	var host_s := Button.new()
-	host_s.text = "Хост Steam"
+	var host_s := UIKit.primary_button("Хост Steam", 400, 36)
 	host_s.pressed.connect(func() -> void: NetworkManager.host_steam())
 	panel.add_child(host_s)
 
-	var join_s := Button.new()
-	join_s.text = "Войти Steam"
+	var join_s := UIKit.primary_button("Войти Steam", 400, 36)
 	join_s.pressed.connect(func() -> void:
 		NetworkManager.join_steam(int(_lobby_id_edit.text))
 	)
 	panel.add_child(join_s)
 
-	var invite := Button.new()
-	invite.text = "Пригласить друга"
+	var invite := UIKit.primary_button("Пригласить друга", 400, 36)
 	invite.pressed.connect(func() -> void: NetworkManager.invite_friend())
 	panel.add_child(invite)
 
-	var start := Button.new()
-	start.text = "Начать бой"
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 12)
+	col.add_child(actions)
+
+	var start := UIKit.primary_button("Начать бой", 220, 44)
 	start.pressed.connect(_on_start)
-	panel.add_child(start)
+	actions.add_child(start)
 
-	var back := Button.new()
-	back.text = "Назад"
+	var back := UIKit.primary_button("Назад", 160, 44)
 	back.pressed.connect(func() -> void: GameManager.go_menu())
-	panel.add_child(back)
+	actions.add_child(back)
 
-	_msg = Label.new()
-	_msg.position = Vector2(40, 640)
-	_msg.size = Vector2(900, 40)
-	add_child(_msg)
+	_msg = UIKit.body_label("", 14)
+	_msg.add_theme_color_override("font_color", UIKit.MUTED)
+	col.add_child(_msg)
 
 
 func _sep(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
+	var l := UIKit.body_label(text, 13)
+	l.add_theme_color_override("font_color", UIKit.ACCENT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	return l
 
 
 func _redraw_slots(slots: Array) -> void:
+	if _slots_box == null:
+		return
 	for c in _slots_box.get_children():
 		c.queue_free()
 	for i in slots.size():
 		var s: Dictionary = slots[i]
 		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
 		var info := Label.new()
-		info.custom_minimum_size = Vector2(260, 28)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_color_override("font_color", UIKit.TEXT)
 		info.text = "[T%d] %s %s" % [
 			int(s["team"]) + 1,
 			str(s["name"]),
@@ -130,9 +138,9 @@ func _redraw_slots(slots: Array) -> void:
 		]
 		row.add_child(info)
 
-		var team_btn := Button.new()
-		team_btn.text = "Сменить команду"
 		var slot_i := i
+		var team_btn := Button.new()
+		team_btn.text = "Команда"
 		team_btn.pressed.connect(func() -> void:
 			NetworkManager.assign_team(slot_i, 1 - int(NetworkManager.lobby_slots[slot_i]["team"]))
 		)

@@ -3,13 +3,14 @@
 class_name CardData
 extends RefCounted
 
-enum CardType { ATTACK, DEFENSE, TEAM_EFFECT, TRAP }
+enum CardType { ATTACK, DEFENSE, TEAM_EFFECT, TRAP, CLEANSE }
 
 const TYPE_FROM_STRING := {
 	"attack": CardType.ATTACK,
 	"defense": CardType.DEFENSE,
 	"team_effect": CardType.TEAM_EFFECT,
 	"trap": CardType.TRAP,
+	"cleanse": CardType.CLEANSE,
 }
 
 const TYPE_TO_STRING := {
@@ -17,11 +18,27 @@ const TYPE_TO_STRING := {
 	CardType.DEFENSE: "defense",
 	CardType.TEAM_EFFECT: "team_effect",
 	CardType.TRAP: "trap",
+	CardType.CLEANSE: "cleanse",
+}
+
+enum CardCollection { STONE, CHAIN, SPECIAL }
+
+const COLLECTION_FROM_STRING := {
+	"stone": CardCollection.STONE,
+	"chain": CardCollection.CHAIN,
+	"special": CardCollection.SPECIAL,
+}
+
+const COLLECTION_TO_STRING := {
+	CardCollection.STONE: "stone",
+	CardCollection.CHAIN: "chain",
+	CardCollection.SPECIAL: "special",
 }
 
 var id: String = ""
 var name: String = ""
 var type: CardType = CardType.ATTACK
+var collection: CardCollection = CardCollection.SPECIAL
 var description: String = ""
 var icon: String = ""
 var effects: Dictionary = {}
@@ -42,6 +59,17 @@ static func from_dictionary(data: Dictionary) -> CardData:
 	card.rarity = str(data.get("rarity", "common"))
 	card.cost = int(data.get("cost", 0))
 	card.source_path = str(data.get("_source_path", ""))
+	if data.has("collection"):
+		var col_str := str(data.get("collection", "special")).to_lower()
+		card.collection = COLLECTION_FROM_STRING.get(col_str, CardCollection.SPECIAL) as CardCollection
+	else:
+		match card.type:
+			CardType.ATTACK:
+				card.collection = CardCollection.STONE
+			CardType.DEFENSE:
+				card.collection = CardCollection.CHAIN
+			_:
+				card.collection = CardCollection.SPECIAL
 	return card
 
 
@@ -55,11 +83,24 @@ func to_dictionary() -> Dictionary:
 		"effects": effects,
 		"rarity": rarity,
 		"cost": cost,
+		"collection": COLLECTION_TO_STRING.get(collection, "special"),
 	}
 
 
 func type_as_string() -> String:
 	return str(TYPE_TO_STRING.get(type, "attack"))
+
+
+func collection_as_string() -> String:
+	return str(COLLECTION_TO_STRING.get(collection, "special"))
+
+
+func is_trap_card() -> bool:
+	return type == CardType.TRAP or effects.has("trap")
+
+
+func is_cleanse_card() -> bool:
+	return type == CardType.CLEANSE or effects.has("cleanse")
 
 
 ## Базовая валидация перед сохранением / после загрузки.

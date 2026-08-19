@@ -8,6 +8,11 @@ signal card_applied(card: CardData, actor_index: int)
 
 const BUILTIN_CARDS_PATH := "res://cards"
 const MODS_CARDS_PATH := "user://mods"
+const COLLECTION_PATHS := [
+	"res://cards/stone_collection",
+	"res://cards/chain_collection",
+	"res://cards/special_collection",
+]
 
 ## id -> CardData
 var _cards_by_id: Dictionary = {}
@@ -24,6 +29,9 @@ func reload_all_cards() -> void:
 	_all_cards.clear()
 
 	_merge_cards(DataLoader.load_json_directory(BUILTIN_CARDS_PATH))
+	for path: String in COLLECTION_PATHS:
+		if DirAccess.open(path) != null:
+			_merge_cards(DataLoader.load_json_directory(path))
 	# Моды перекрывают built-in по id
 	var user_mods := ProjectSettings.globalize_path(MODS_CARDS_PATH)
 	if DirAccess.dir_exists_absolute(user_mods):
@@ -58,12 +66,51 @@ func build_deck(copies_per_card: int = 2) -> Array[String]:
 	return deck
 
 
+func get_cards_by_collection(collection: CardData.CardCollection) -> Array[CardData]:
+	var out: Array[CardData] = []
+	for card: CardData in _all_cards:
+		if card.collection == collection:
+			out.append(card)
+	return out
+
+
+func draw_offers_for_collection(collection: CardData.CardCollection, count: int = 3) -> Array[String]:
+	var pool := get_cards_by_collection(collection)
+	if pool.is_empty():
+		return []
+	var ids: Array[String] = []
+	for card: CardData in pool:
+		ids.append(card.id)
+	ids.shuffle()
+	return ids.slice(0, mini(count, ids.size()))
+
+
+func build_round_hand(count: int = 5) -> Array[String]:
+	if _all_cards.is_empty():
+		return []
+	var ids: Array[String] = []
+	for card: CardData in _all_cards:
+		ids.append(card.id)
+	ids.shuffle()
+	return ids.slice(0, mini(count, ids.size()))
+
+
+## Legacy: колонки по коллекциям (если нужны старые экраны).
+func build_round_offers() -> Dictionary:
+	return {"hand": build_round_hand(5)}
+
+
 ## Применяет эффект карты к контексту боя.
 func apply_card_effect(card: CardData, context: BattleContext) -> void:
 	if card == null or context == null:
 		return
 	var actor := context.get_actor()
 	if actor == null:
+		return
+
+	if card.is_cleanse_card():
+		_apply_cleanse(card, actor)
+		card_applied.emit(card, context.actor_index)
 		return
 
 	var effects: Dictionary = card.effects
@@ -96,13 +143,41 @@ func apply_card_effect(card: CardData, context: BattleContext) -> void:
 			actor.chain.take_damage(taken) # снимаем «защиту» как прочность
 			ally.chain.heal(taken)
 
-	# Ловушки регистрируются в flags
-	if card.type == CardData.CardType.TRAP:
+	# Обмен позиций камней
+	if effects.has("swap_positions") and bool(effects.get("swap_positions", false)):
+		_apply_swap_positions(context)
+
+	# Ловушки: размещение через TrapSystem (если не размещена заранее)
+	if card.is_trap_card() and actor.pending_trap_card_id.is_empty():
 		var trap_key := "trap_%s_%d" % [card.id, context.actor_index]
 		context.flags[trap_key] = effects.get("trap", effects)
 
 	card_applied.emit(card, context.actor_index)
 	print("[CardSystem] %s применил «%s»" % [actor.display_name, card.name])
+
+
+func _apply_swap_positions(context: BattleContext) -> void:
+	var actor := context.get_actor()
+	if actor == null or actor.stone == null:
+		return
+	var enemies := context.get_enemies()
+	if enemies.is_empty() or enemies[0].stone == null:
+		return
+	var a_stone: Stone = actor.stone
+	var e_stone: Stone = enemies[0].stone
+	var tmp: Vector2 = a_stone.position
+	a_stone.move_to_tactical(e_stone.position)
+	e_stone.move_to_tactical(tmp)
+
+
+func _apply_cleanse(card: CardData, actor: PlayerEntity) -> void:
+	var data: Dictionary = card.effects.get("cleanse", {})
+	var radius := int(data.get("radius", 2))
+	if actor.stone:
+		var removed := TrapSystem.cleanse_at(actor.stone.position, radius, actor.team_id)
+		print("[CardSystem] Очищение: удалено ловушек %d" % removed)
+	if data.get("clear_statuses", true):
+		actor.statuses.clear()
 
 
 func _apply_target_block(block: Variant, target: PlayerEntity, context: BattleContext) -> void:
@@ -113,6 +188,13 @@ func _apply_target_block(block: Variant, target: PlayerEntity, context: BattleCo
 	if target.stone:
 		if b.has("attack_boost"):
 			target.stone.add_attack(int(b["attack_boost"]))
+		if b.has("attack_penalty"):
+			target.stone.attack_power = maxi(1, target.stone.attack_power - int(b["attack_penalty"]))
+		if b.has("size_boost"):
+			target.stone.health += int(b["size_boost"])
+			target.stone.update_appearance(target.stone.emotion_state, target.stone._compute_size_modifier())
+		if b.has("dodge_boost"):
+			target.stone.dodge_chance = clampf(target.stone.dodge_chance + float(b["dodge_boost"]) / 100.0, 0.0, 0.5)
 		if b.has("speed_penalty"):
 			target.stone.modify_speed(float(b["speed_penalty"]))
 		if b.has("speed_boost"):
@@ -121,6 +203,8 @@ func _apply_target_block(block: Variant, target: PlayerEntity, context: BattleCo
 			target.stone.set_element(str(b["element"]))
 		if b.has("emotion"):
 			target.stone.set_emotion(str(b["emotion"]))
+		if target == context.get_actor() and card_has_defense_hint(b):
+			target.stone.on_defense_card()
 
 	if target.chain:
 		if b.has("durability_boost"):
@@ -147,6 +231,10 @@ func _apply_target_block(block: Variant, target: PlayerEntity, context: BattleCo
 	# Командный элементный взрыв (огонь+вода)
 	if b.has("element") and context.flags.has("pending_element_clash"):
 		pass # обрабатывается отдельно в resolve
+
+
+func card_has_defense_hint(b: Dictionary) -> bool:
+	return b.has("defense_boost") or b.has("durability_boost") or b.has("heal")
 
 
 func _merge_cards(raw_list: Array[Dictionary]) -> void:

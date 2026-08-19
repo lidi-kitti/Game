@@ -25,12 +25,17 @@ config/icon="res://icon.svg"
 CardSystemService="*res://core/card_system.gd"
 NetworkManager="*res://core/network_manager.gd"
 GameManager="*res://core/game_manager.gd"
+UserPreferences="*res://core/user_preferences.gd"
+TrapSystem="*res://core/trap_system.gd"
+MovementSystem="*res://core/movement_system.gd"
+PreviewSystem="*res://core/preview_system.gd"
 SteamService="*res://scripts/autoload/steam_service.gd"
 
 [display]
 
-window/size/viewport_width=1000
-window/size/viewport_height=700
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/size/mode=2
 window/stretch/mode="canvas_items"
 
 [rendering]

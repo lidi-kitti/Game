@@ -1,0 +1,15 @@
+{
+	"id": "ally_shield_50",
+	"name": "Щит союзника",
+	"type": "defense",
+	"collection": "chain",
+	"description": "Передаёт 3 прочности своей цепи союзнику.",
+	"icon": "res://icons/ally_shield.png",
+	"effects": {
+		"transfer_defense": {
+			"amount": 3
+		}
+	},
+	"rarity": "rare",
+	"cost": 2
+}

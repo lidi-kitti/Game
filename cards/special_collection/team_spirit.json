@@ -1,0 +1,19 @@
+{
+	"id": "team_spirit",
+	"name": "Командный дух",
+	"type": "team_effect",
+	"collection": "special",
+	"description": "Все союзники получают +2 к атаке.",
+	"icon": "res://icons/team_spirit.png",
+	"effects": {
+		"self": {
+			"attack_boost": 2
+		},
+		"ally": {
+			"attack_boost": 2,
+			"emotion": "confident"
+		}
+	},
+	"rarity": "uncommon",
+	"cost": 2
+}

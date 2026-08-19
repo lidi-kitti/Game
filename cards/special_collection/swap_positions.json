@@ -1,0 +1,13 @@
+{
+	"id": "swap_positions",
+	"name": "Обмен",
+	"type": "team_effect",
+	"collection": "special",
+	"description": "Меняет позиции вашего камня и ближайшего врага.",
+	"icon": "res://icons/swap.png",
+	"effects": {
+		"swap_positions": true
+	},
+	"rarity": "epic",
+	"cost": 3
+}
