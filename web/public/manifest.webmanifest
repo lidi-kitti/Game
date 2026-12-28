@@ -1,0 +1,13 @@
+{
+  "name": "Лоб в лоб — карточная дуэль 2×2",
+  "short_name": "Лоб в лоб",
+  "description": "Карточная дуэль 2×2: камень против цепи. Онлайн, с ботами и редактором карт.",
+  "lang": "ru",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1018",
+  "theme_color": "#0b1018",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
