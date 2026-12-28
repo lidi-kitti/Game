@@ -1,5 +1,7 @@
 // Раздача статики (собранный клиент из dist/) одним Node-процессом вместе с WebSocket.
-import { createReadStream, existsSync, statSync } from 'node:fs';
+// Для index.html подставляет реальный origin в OG-теги (og:url / og:image), чтобы ссылка красиво
+// выглядела в Telegram/VK и других мессенджерах на любом домене.
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 
@@ -19,6 +21,22 @@ const MIME: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
   '.woff2': 'font/woff2',
 };
+
+/** Внешний адрес, по которому клиент обратился к серверу (за прокси Render/Railway и напрямую). */
+function requestOrigin(req: IncomingMessage): string {
+  const forwardedProto = String(req.headers['x-forwarded-proto'] ?? '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const socketEncrypted = (req.socket as { encrypted?: boolean }).encrypted === true;
+  const proto = forwardedProto === 'https' || forwardedProto === 'http' ? forwardedProto : socketEncrypted ? 'https' : 'http';
+  const rawHost = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? 'localhost')
+    .split(',')[0]
+    .trim();
+  // В hostname допустимы только буквы, цифры, точка, дефис, двоеточие (порт) и скобки IPv6.
+  const host = rawHost.replace(/[^a-zA-Z0-9.\-:[\]]/g, '');
+  return `${proto}://${host || 'localhost'}`;
+}
 
 export function createStaticHandler(distDir: string) {
   const root = resolve(distDir);
@@ -57,6 +75,26 @@ export function createStaticHandler(distDir: string) {
     if (notFound || !existsSync(filePath)) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not Found');
+      return;
+    }
+
+    // index.html отдаём с подставленным origin для OG-тегов
+    if (resolve(filePath) === resolve(indexFile)) {
+      let html: string;
+      try {
+        html = readFileSync(indexFile, 'utf8').replaceAll('__OG_ORIGIN__', requestOrigin(req));
+      } catch {
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Internal Server Error');
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-cache',
+        'Content-Length': Buffer.byteLength(html),
+      });
+      if (req.method === 'HEAD') res.end();
+      else res.end(html);
       return;
     }
 

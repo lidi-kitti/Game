@@ -19,13 +19,51 @@ npm run dev          # клиент: http://localhost:5173 (Vite), сервер:
 ### Продакшен (один процесс: статика + WebSocket)
 
 ```bash
-npm run build        # tsc --noEmit + сборка клиента в dist/
-npm start            # http://localhost:8787  (порт задаётся PORT, хост — HOST)
+npm run build        # проверка типов + клиент в dist/ + сервер в dist-server/index.js (esbuild)
+npm start            # node dist-server/index.js → http://localhost:8787  (порт задаётся PORT, хост — HOST)
 ```
 
-Чтобы играть с друзьями через интернет, разместите проект на любом Node-хостинге (VPS, Render, Fly.io и т.п.)
-или откройте локальный порт через туннель (cloudflared, ngrok). Сервер слушает `0.0.0.0` и раздаёт и
-статику, и WebSocket на одном порту; для HTTPS-прокси клиент сам использует `wss://`.
+В продакшене TypeScript в рантайме не нужен: `dist-server/index.js` — собранный Node ESM-бандл (внешняя
+зависимость только `ws`). Сервер слушает `0.0.0.0`, раздаёт `dist/` и WebSocket `/ws` на одном порту,
+отдаёт `/health`, подставляет реальный адрес в OG-теги ссылки и держит соединения живыми (ping каждые 25 с).
+Для HTTPS-прокси клиент сам использует `wss://`.
+
+## Деплой на Render (постоянная ссылка)
+
+В корне репозитория лежит `render.yaml` (Blueprint) — Render сам прочитает настройки.
+
+**Вариант А — Blueprint (быстро):**
+
+1. Запушьте репозиторий с папкой `web/` и `render.yaml` на GitHub.
+2. Зайдите на [dashboard.render.com](https://dashboard.render.com) → **New → Blueprint** → выберите репозиторий → **Apply**.
+3. Render создаст Web Service `lob-v-lob` (план Free, rootDir `web`, сборка `npm ci && npm run build`, старт `npm start`, health check `/health`).
+4. Через 1–2 минуты ссылка готова: `https://lob-v-lob.onrender.com` (имя можно поменять в настройках сервиса → Settings → Name, тогда изменится и поддомен).
+
+**Вариант Б — вручную (Web Service):**
+
+1. **New → Web Service** → подключите GitHub-репозиторий.
+2. Настройки: **Root Directory** `web`; **Build Command** `npm ci --no-audit --no-fund && npm run build`; **Start Command** `npm start`; **Instance Type** Free; **Health Check Path** `/health`.
+3. Переменная окружения `NODE_VERSION=22` (необязательно, Render и так берёт Node 20+).
+4. **Create Web Service** → дождитесь деплоя → получите ссылку.
+
+**Что важно помнить:**
+
+- Комнаты хранятся в памяти процесса → нужен **ровно 1 инстанс** (не включайте автоскейл). После рестарта/нового
+  деплоя активные комнаты пропадают.
+- Бесплатный тариф Render засыпает после ~15 минут без посетителей: первое открытие ссылки занимает 30–60 секунд,
+  дальше всё мгновенно. Платный тариф (~$7/мес) убирает сон.
+- Приглашение друзьям: `https://<ваш-адрес>/?room=КОД` — код комнаты подставится в меню; в мессенджерах ссылка
+  показывается карточкой с превью `og-image.png`.
+
+**Запасной вариант — Railway:** New Project → Deploy from GitHub repo → Root Directory `web`, Build `npm ci && npm run build`, Start `npm start`; порт Railway передаёт через `PORT` автоматически, домен выдаётся в Settings → Networking → Generate Domain.
+
+**Проверка после деплоя:** откройте `https://<адрес>/health` — должно вернуться `{"ok":true,...}`; откройте саму
+ссылку и нажмите «Играть с ботами». Локально продакшен-сборку проверяет `npm run smoke`.
+
+**Свой VPS (альтернатива):** любой Node 20+ хостинг или Docker-образ на базе `node:22-alpine` с командами
+`npm ci && npm run build` и `CMD ["npm","start"]`; спереди nginx/Caddy с HTTPS (WebSocket проксируется
+заголовками `Upgrade`/`Connection`). Для быстрого теста без хостинга подойдёт туннель:
+`npm run build && npm start`, в другом окне `cloudflared tunnel --url http://localhost:8787`.
 
 ### Переменные окружения сервера
 
@@ -44,12 +82,15 @@ npm start            # http://localhost:8787  (порт задаётся PORT, �
 | Команда | Что делает |
 |---|---|
 | `npm run dev` | Vite (5173) + сервер с автоперезапуском (8787), `/ws` проксируется на сервер |
-| `npm run build` | проверка типов и сборка клиента в `dist/` |
-| `npm start` | продакшен-сервер: раздаёт `dist/` и WebSocket на одном порту |
+| `npm run build` | проверка типов, клиент в `dist/` и сервер в `dist-server/index.js` |
+| `npm start` | продакшен-сервер (`node dist-server/index.js`): раздаёт `dist/` и WebSocket на одном порту |
 | `npm test` | vitest: движок (43 теста), сервер (5 интеграционных), дымовые SSR-тесты UI |
-| `npm run smoke` | поднимает продакшен-сервер и прогоняет соло-матч с ботами по WebSocket |
+| `npm run smoke` | поднимает собранный продакшен-сервер, проверяет статику/OG-теги и прогоняет соло-матч с ботами по WebSocket |
 | `npm run gen:cards` | перегенерирует `src/shared/cards.generated.ts` из `../cards/**.json` |
 | `npm run typecheck` | `tsc --noEmit` |
+
+OG-превью `public/og-image.png` (1200×630) собрано из `public/og-image.svg` скриптом `scripts/make-og-image.mjs`
+(разовая установка рендерера: `npm i --no-save @resvg/resvg-js`, затем `node scripts/make-og-image.mjs`).
 
 ## Как играть
 

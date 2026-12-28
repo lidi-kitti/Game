@@ -13,6 +13,7 @@ export class Connection {
   private listeners = new Set<(msg: ServerMessage) => void>();
   private statusListeners = new Set<(s: ConnStatus) => void>();
   private reconnectTimer: number | null = null;
+  private pingTimer: number | null = null;
   private destroyed = false;
   private status: ConnStatus = 'connecting';
 
@@ -42,6 +43,16 @@ export class Connection {
     ws.onopen = () => {
       if (this.ws !== ws) return;
       this.setStatus('online');
+      // Прикладной ping каждые 20 с: держит соединение живым через прокси хостинга
+      this.stopPing();
+      this.pingTimer = window.setInterval(() => {
+        if (this.ws !== ws || ws.readyState !== WebSocket.OPEN) return;
+        try {
+          ws.send(JSON.stringify({ t: 'ping' }));
+        } catch {
+          /* ignore */
+        }
+      }, 20_000);
     };
     ws.onmessage = (ev) => {
       if (this.ws !== ws) return;
@@ -58,6 +69,7 @@ export class Connection {
     ws.onclose = () => {
       if (this.ws !== ws) return;
       this.ws = null;
+      this.stopPing();
       if (this.destroyed) return;
       this.setStatus('offline');
       this.scheduleReconnect();
@@ -104,9 +116,17 @@ export class Connection {
     return () => this.statusListeners.delete(fn);
   }
 
+  private stopPing(): void {
+    if (this.pingTimer !== null) {
+      window.clearInterval(this.pingTimer);
+      this.pingTimer = null;
+    }
+  }
+
   destroy(): void {
     this.destroyed = true;
     if (this.reconnectTimer !== null) window.clearTimeout(this.reconnectTimer);
+    this.stopPing();
     const ws = this.ws;
     this.ws = null;
     try {

@@ -59,6 +59,8 @@ export interface Timings {
   maxRooms: number;
   /** Множитель длительности разыгровки (1 — боевой темп; в тестах можно ускорить). */
   resolutionScale: number;
+  /** Период проверки живости WebSocket-соединений (ping/pong), мс. */
+  heartbeatInterval: number;
 }
 
 export const DEFAULT_TIMINGS: Timings = {
@@ -71,7 +73,10 @@ export const DEFAULT_TIMINGS: Timings = {
   cleanupInterval: 30_000,
   maxRooms: 500,
   resolutionScale: 1,
+  heartbeatInterval: 25_000,
 };
+
+type LiveSocket = WebSocket & { isAlive?: boolean };
 
 interface Slot {
   name: string;
@@ -1004,9 +1009,38 @@ export function createGameServer(options: GameServerOptions = {}): GameServerHan
     wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
   });
 
+  // Keep-alive: периодический ping не даёт прокси хостинга закрыть простаивающее соединение
+  // и позволяет отсечь «мёртвые» сокеты, которые не ответили pong.
+  const heartbeat = setInterval(() => {
+    for (const client of wss.clients) {
+      const ws = client as LiveSocket;
+      if (ws.isAlive === false) {
+        try {
+          ws.terminate();
+        } catch {
+          /* ignore */
+        }
+        continue;
+      }
+      ws.isAlive = false;
+      try {
+        ws.ping();
+      } catch {
+        /* ignore */
+      }
+    }
+  }, T.heartbeatInterval);
+  heartbeat.unref?.();
+
   wss.on('connection', (ws: WebSocket) => {
     let session: Session | null = null;
+    const live = ws as LiveSocket;
+    live.isAlive = true;
+    ws.on('pong', () => {
+      live.isAlive = true;
+    });
     ws.on('message', (data) => {
+      live.isAlive = true;
       const msg = parseClientMessage(String(data));
       if (!msg) {
         sendError(ws, 'Некорректное сообщение');
@@ -1057,6 +1091,7 @@ export function createGameServer(options: GameServerOptions = {}): GameServerHan
     },
     close(): Promise<void> {
       clearInterval(cleanupTimer);
+      clearInterval(heartbeat);
       for (const room of [...rooms.values()]) destroyRoom(room);
       for (const ws of wss.clients) {
         try {

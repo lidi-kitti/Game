@@ -1,15 +1,21 @@
-﻿// Дымовой тест продакшен-сборки: поднимает сервер (dist + WebSocket) и прогоняет соло-матч с ботами.
+﻿// Дымовой тест продакшен-сборки: поднимает СОБРАННЫЙ сервер (dist-server/index.js + dist/) и прогоняет соло-матч с ботами.
 // Запуск: npm run build && npm run smoke
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket } from 'ws';
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const tsxCli = join(webRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+const serverEntry = join(webRoot, 'dist-server', 'index.js');
 const port = Number(process.env.SMOKE_PORT ?? 8799);
 
-const child = spawn(process.execPath, [tsxCli, 'src/server/index.ts'], {
+if (!existsSync(serverEntry)) {
+  console.error('SMOKE FAIL: нет dist-server/index.js — сначала выполните npm run build');
+  process.exit(1);
+}
+
+const child = spawn(process.execPath, [serverEntry], {
   cwd: webRoot,
   env: {
     ...process.env,
@@ -67,6 +73,28 @@ try {
   const js = await jsRes.text();
   if (!jsRes.ok || js.length < 10000) throw new Error('js-бандл не отдаётся');
   console.log(`статика: index.html ${html.length} б, бандл ${js.length} б`);
+
+  // OG-теги: сервер должен подставить реальный origin вместо __OG_ORIGIN__
+  if (html.includes('__OG_ORIGIN__')) throw new Error('в index.html не подставлен origin для OG-тегов');
+  const ogUrl = html.match(/property="og:url" content="([^"]+)"/)?.[1] ?? '';
+  const ogImage = html.match(/property="og:image" content="([^"]+)"/)?.[1] ?? '';
+  if (ogUrl !== `http://127.0.0.1:${port}/`) throw new Error(`неожиданный og:url: ${ogUrl}`);
+  if (ogImage !== `http://127.0.0.1:${port}/og-image.png`) throw new Error(`неожиданный og:image: ${ogImage}`);
+  try {
+    const imgRes = await fetch(`http://127.0.0.1:${port}/og-image.png`);
+    const imgType = imgRes.headers.get('content-type') ?? '';
+    const img = await imgRes.arrayBuffer();
+    if (!imgRes.ok || !imgType.startsWith('image/png') || img.byteLength < 5000) {
+      throw new Error(`og-image.png не отдаётся как PNG (${imgRes.status}, ${imgType}, ${img.byteLength} б)`);
+    }
+    // Сигнатура PNG
+    const sig = new Uint8Array(img.slice(0, 8));
+    if (!(sig[0] === 0x89 && sig[1] === 0x50 && sig[2] === 0x4e && sig[3] === 0x47)) throw new Error('og-image.png повреждён');
+    console.log(`og:image: ${img.byteLength} б, PNG, og:url=${ogUrl}`);
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('og-image.png')) throw err;
+    throw new Error('og-image.png не найден: ' + (err instanceof Error ? err.message : String(err)));
+  }
 
   const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
   await new Promise((res, rej) => {

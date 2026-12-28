@@ -496,6 +496,18 @@ describe('сервер: лобби и матч', () => {
     expect(host.all.some((m) => m.t === 'error')).toBe(false);
   });
 
+  it('heartbeat: сервер шлёт ping и не рвёт живое соединение', async () => {
+    const { port } = await boot({ ...FAST, heartbeatInterval: 25 });
+    const c = await connect(port);
+    // Переживаем несколько циклов heartbeat (клиент ws автоматически отвечает pong на ping-кадры)
+    await new Promise((r) => setTimeout(r, 140));
+    c.send({ t: 'ping' });
+    expect((await c.waitFor('pong')).t).toBe('pong');
+    // Соединение по-прежнему работоспособно: можно создать комнату
+    c.send({ t: 'create', name: 'Хартбит' });
+    expect((await c.waitFor('welcome')).you).toBe(0);
+  });
+
   it('пользовательские карты хоста попадают в пул матча и рассылаются игрокам', async () => {
     const { port } = await boot({ select: 60000, trap: 60000, position: 60000, botDelay: 60000 });
     const host = await connect(port);

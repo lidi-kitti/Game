@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { createGameServer, DEFAULT_TIMINGS, type Timings } from './server';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const distDir = resolve(here, '../../dist');
+// Сервер запускается либо из src/server/index.ts (dev), либо из dist-server/index.js (prod-бандл).
+const distCandidates = [resolve(here, '../dist'), resolve(here, '../../dist')];
+const distDir = distCandidates.find((dir) => existsSync(resolve(dir, 'index.html'))) ?? distCandidates[0];
 const hasClient = existsSync(resolve(distDir, 'index.html'));
 
 function envNumber(name: string, fallback: number): number {
