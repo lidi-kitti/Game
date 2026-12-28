@@ -473,29 +473,58 @@ select.input {
   line-height: 1.35;
 }
 
-.menu-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+.menu-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+  margin: 2px 0 -2px;
+  white-space: nowrap;
+}
+
+.menu-divider::before,
+.menu-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-soft);
 }
 
 .join-form {
   display: flex;
+  align-items: stretch;
   gap: 8px;
+  width: 100%;
 }
 
-.code-input {
+.menu-card .join-form .input.code-input {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  padding: 12px 14px;
   text-transform: uppercase;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.24em;
   font-weight: 800;
   text-align: center;
-  font-size: 17px;
-  min-width: 0;
-  flex: 1;
+  font-size: 18px;
+  line-height: 1.2;
 }
 
-.join-form .btn {
+.menu-card .join-form .input.code-input::placeholder {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+  font-size: 14px;
+  color: #6f819b;
+}
+
+.menu-card .join-form .join-btn {
   flex: 0 0 auto;
+  width: auto;
+  min-width: 128px;
+  padding-left: 26px;
+  padding-right: 26px;
 }
 
 .menu-links {
@@ -2402,8 +2431,21 @@ select.input {
     padding: 8px 8px 16px;
   }
 
-  .menu-row {
-    grid-template-columns: 1fr;
+  .menu-card {
+    padding: 16px 14px;
+  }
+
+  .menu-card .join-form .join-btn {
+    min-width: 0;
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .menu-card .join-form .input.code-input {
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 17px;
+    letter-spacing: 0.16em;
   }
 
   .teams-grid {

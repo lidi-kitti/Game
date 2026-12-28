@@ -89,6 +89,12 @@ describe('UI: экраны рендерятся без ошибок', () => {
     expect(menu).toContain('ЛОБ В ЛОБ');
     expect(menu).toContain('Играть с ботами');
     expect(menu).toContain('Создать комнату');
+    // Вход по коду: отдельная форма с полем и кнопкой, без старой двухколоночной обёртки
+    expect(menu).toContain('class="join-form"');
+    expect(menu).toContain('placeholder="Код комнаты"');
+    expect(menu).toContain('join-btn');
+    expect(menu).toContain('Войти');
+    expect(menu).not.toContain('menu-row');
 
     expect(renderToStaticMarkup(<Rules onBack={() => undefined} />)).toContain('Реакции стихий');
     expect(renderToStaticMarkup(<Customize onBack={() => undefined} />)).toContain('Кастомизация камня');

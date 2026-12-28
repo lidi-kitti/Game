@@ -67,30 +67,34 @@ export function Menu({ nick, onNick, status, initialCode, onCodeChange, onCreate
         </button>
         <div className="menu-hint">Соло-матч 1 против трёх ботов — идеально, чтобы освоиться.</div>
 
-        <div className="menu-row">
-          <button type="button" className="btn accent big" onClick={onCreate} disabled={offline}>
-            ＋ Создать комнату
-          </button>
-          <form className="join-form" onSubmit={submitJoin}>
-            <input
-              className="input code-input"
-              value={code}
-              onChange={(e) => updateCode(e.target.value)}
-              placeholder="КОД"
-              aria-label="Код комнаты"
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-            />
-            <button type="submit" className="btn big" disabled={offline || code.length < 3}>
-              Войти
-            </button>
-          </form>
-        </div>
+        <button type="button" className="btn accent big" onClick={onCreate} disabled={offline}>
+          ＋ Создать комнату
+        </button>
         <div className="menu-hint">
           Создайте комнату и отправьте друзьям код или ссылку. Свободные слоты можно занять ботами, а в идущем матче —
           подключиться вместо бота.
         </div>
+
+        <div className="menu-divider">
+          <span>или войдите в комнату друга</span>
+        </div>
+        <form className="join-form" onSubmit={submitJoin}>
+          <input
+            className="input code-input"
+            value={code}
+            onChange={(e) => updateCode(e.target.value)}
+            placeholder="Код комнаты"
+            aria-label="Код комнаты"
+            maxLength={6}
+            autoCapitalize="characters"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+          <button type="submit" className="btn big join-btn" disabled={offline || code.length < 3}>
+            Войти
+          </button>
+        </form>
 
         <div className="menu-links">
           <button type="button" className="btn ghost" onClick={onRules}>
